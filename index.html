@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1c20">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Scientific Calculator - Mobile Edition</title>
+  
+  <!-- โหลดฟอนต์สำหรับหน้าจอ LCD และตัวอักษรที่คมชัด -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  
+  <!-- โหลด Math.js สำหรับการคำนวณทางวิทยาศาสตร์ที่แม่นยำ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       1. RESET & MOBILE-FIRST LAYOUT
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent; /* ลบไฮไลท์สีฟ้าเวลาแตะบนมือถือ */
+      user-select: none; /* ป้องกันการคลุมดำปุ่มเวลาแตะรัวๆ */
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background-color: #121316;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #ffffff;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* คอนเทนเนอร์หลักจัดกึ่งกลางและรองรับทั้งมือถือและแท็บเล็ต/เดสก์ท็อป */
+    .app-container {
+      width: 100%;
+      max-width: 460px; /* ขนาดเหมาะสมที่สุดสำหรับมือถือแนวตั้ง */
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 8px;
+      gap: 12px;
+    }
+
+    /* ==========================================================================
+       2. CALCULATOR BODY (โครงสร้างเครื่องคิดเลข)
+       ========================================================================== */
+    .calc-body {
+      background-color: #1f2022;
+      background-image:
+        linear-gradient(145deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0) 40%, rgba(0,0,0,0.3) 100%),
+        radial-gradient(#2a2c30 1px, transparent 1px);
+      background-size: 100% 100%, 4px 4px;
+      border-radius: 18px;
+      padding: 14px 12px 18px;
+      width: 100%;
+      box-shadow:
+        0 12px 32px rgba(0,0,0,0.65),
+        inset 0 1px 1px rgba(255,255,255,0.18),
+        inset 0 -3px 6px rgba(0,0,0,0.6);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ส่วนหัวแบรนด์และแผงโซลาร์เซลล์ */
+    .branding-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .brand-left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-style: italic;
+      color: #fff;
+      font-size: 17px;
+      letter-spacing: 1px;
+      line-height: 1.1;
+    }
+
+    .brand-vpam {
+      font-size: 8px;
+      color: #9ca3af;
+      letter-spacing: 0.4px;
+      margin-top: 2px;
+    }
+
+    .brand-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .solar-cell {
+      width: 68px;
+      height: 20px;
+      border-radius: 3px;
+      background:
+        linear-gradient(115deg, rgba(255,255,255,0.18) 0%, transparent 55%),
+        repeating-linear-gradient(90deg, #2b2622 0 1px, #16110d 1px 17px),
+        linear-gradient(#241d18, #120d09);
+      border: 1px solid #000;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.12);
+    }
+
+    .history-toggle-btn {
+      background: #2b2f36;
+      border: 1px solid #3f444e;
+      color: #a0c870;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .history-toggle-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ==========================================================================
+       3. LCD DISPLAY SCREEN (หน้าจอแสดงผล)
+       ========================================================================== */
+    .display-screen {
+      background-color: #b9c4b6;
+      background-image:
+        linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
+      background-size: 3px 3px;
+      border-radius: 8px;
+      height: 112px;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      position: relative;
+      border: 3px solid #141517;
+      box-shadow: inset 0 3px 8px rgba(0,0,0,0.28);
+      font-family: 'Share Tech Mono', monospace;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .display-status-bar {
+      display: flex;
+      align-items: center;
+      font-size: 9px;
+      color: #111;
+      border-bottom: 1px solid rgba(0,0,0,0.12);
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+      gap: 6px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .display-status-bar span {
+      opacity: 0.15;
+      transition: opacity 0.15s;
+    }
+
+    .display-status-bar span.active {
+      opacity: 1;
+      font-weight: 700;
+    }
+
+    .display-content {
+      flex: 1;
+      color: #111;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .display-expr {
+      text-align: left;
+      font-size: 19px;
+      line-height: 1.2;
+      min-height: 24px;
+      white-space: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      user-select: text;
+    }
+
+    .display-expr::-webkit-scrollbar {
+      display: none;
+    }
+
+    .expr-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: #111;
+      vertical-align: -2px;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .display-result {
+      text-align: right;
+      font-size: 30px;
+      line-height: 1.1;
+      font-weight: normal;
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      user-select: text;
+    }
+
+    .display-result::-webkit-scrollbar {
+      display: none;
+    }
+
+    .display-content.zoomed .display-result { font-size: 38px; }
+    .display-content.zoomed .display-expr { font-size: 24px; }
+
+    /* ==========================================================================
+       4. MODE TOOLBAR (แถบปรับหน่วยมุม / เศษส่วน / ซูม)
+       ========================================================================== */
+    .mode-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 2px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 14px;
+    }
+
+    .mode-pill {
+      background-color: #2c3036;
+      color: #d1d5db;
+      border: none;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 6px 10px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #111;
+    }
+
+    .mode-pill:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .mode-pill.active-pill {
+      background-color: #3c87b8;
+      color: #fff;
+      box-shadow: 0 2px 0 #1d4a66;
+    }
+
+    .mode-zoom {
+      margin-left: auto;
+      background: #2c3036;
+      border: none;
+      border-radius: 8px;
+      color: #9ca3af;
+      padding: 5px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mode-zoom.active-pill {
+      color: #6fc1ef;
+      background: #243442;
+    }
+
+    /* ==========================================================================
+       5. SCIENTIFIC KEYPAD & REPLAY PAD (ปุ่มฟังก์ชันและปุ่มทิศทาง)
+       ========================================================================== */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px 5px;
+      margin-bottom: 18px;
+    }
+
+    .key-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .btn-top-label {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 8px;
+      font-weight: 600;
+      white-space: nowrap;
+      width: 150%;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .btn-top-label .yellow { color: #e2b052; }
+    .btn-top-label .pink { color: #f07b7b; }
+
+    .btn {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 45%),
+        linear-gradient(180deg, #3a3f45 0%, #2a2e32 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      min-height: 36px; /* ขนาดเหมาะสมสำหรับนิ้วสัมผัสบนมือถือ */
+      padding: 4px 0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 3px 0 #0e0f11, 0 4px 6px rgba(0,0,0,0.4);
+      transition: transform 0.06s, box-shadow 0.06s;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0e0f11;
+    }
+
+    .btn-special {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 45%),
+        linear-gradient(180deg, #2a2d32 0%, #1b1d21 100%);
+    }
+
+    /* ไฮไลท์ปุ่มเมื่อกด SHIFT หรือ ALPHA */
+    .calc-body.mode-shift .btn,
+    .calc-body.mode-alpha .btn {
+      opacity: 0.32;
+    }
+    .calc-body.mode-shift #btn-shift,
+    .calc-body.mode-alpha #btn-alpha,
+    .calc-body.mode-shift #btn-alpha,
+    .calc-body.mode-alpha #btn-shift {
+      opacity: 1;
+    }
+    .calc-body.mode-shift #btn-shift {
+      box-shadow: 0 0 0 2px #e2b052, 0 0 10px rgba(226,176,82,0.5);
+    }
+    .calc-body.mode-alpha #btn-alpha {
+      box-shadow: 0 0 0 2px #f07b7b, 0 0 10px rgba(240,123,123,0.5);
+    }
+    .calc-body.mode-shift .btn[data-shift-val] {
+      opacity: 1;
+      box-shadow: 0 0 0 1.5px #e2b052, 0 3px 0 #0e0f11;
+    }
+    .calc-body.mode-alpha .btn[data-alpha-val] {
+      opacity: 1;
+      box-shadow: 0 0 0 1.5px #f07b7b, 0 3px 0 #0e0f11;
+    }
+
+    /* ปุ่มควบคุม 4 ทิศทาง (Replay Pad) */
+    .nav-pad-container {
+      grid-column: 3 / span 2;
+      grid-row: 1 / span 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .nav-pad {
+      width: 100%;
+      max-width: 96px;
+      height: 76px;
+      background: linear-gradient(180deg, #383d44 0%, #272b30 100%);
+      border-radius: 38px;
+      position: relative;
+      box-shadow: 0 3px 0 #111, 0 4px 8px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.1);
+    }
+
+    .nav-btn {
+      position: absolute;
+      background: transparent;
+      border: none;
+      color: #d1d5db;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 32px;
+      height: 24px;
+      touch-action: manipulation;
+    }
+
+    .nav-btn:active { color: #fff; transform: scale(1.15); }
+    .nav-up { top: 2px; left: 50%; transform: translateX(-50%); }
+    .nav-down { bottom: 2px; left: 50%; transform: translateX(-50%); }
+    .nav-left { left: 2px; top: 50%; transform: translateY(-50%); }
+    .nav-right { right: 2px; top: 50%; transform: translateY(-50%); }
+
+    .nav-center {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 24px; height: 24px;
+      background-color: #181a1e;
+      border-radius: 50%;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+    }
+
+    /* ==========================================================================
+       6. NUMPAD (แป้นตัวเลขและเครื่องหมายหลัก - ออกแบบให้ใหญ่กดง่ายบนมือถือ)
+       ========================================================================== */
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px 6px;
+    }
+
+    .numpad .btn {
+      min-height: 44px; /* ปุ่มตัวเลขสูงขึ้นเพื่อความแม่นยำในการพิมพ์เร็ว */
+      font-size: 17px;
+      border-radius: 9px;
+    }
+
+    .btn-num {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 45%),
+        linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%);
+      color: #111827;
+      font-weight: 700;
+      box-shadow: 0 3px 0 #8f959e, 0 4px 6px rgba(0,0,0,0.35);
+    }
+
+    .btn-num:active {
+      box-shadow: 0 1px 0 #8f959e;
+    }
+
+    .btn-del-ac {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 45%),
+        linear-gradient(180deg, #84bd48 0%, #5c8e2b 100%);
+      color: #fff;
+      font-size: 14px !important;
+      font-weight: 700;
+      box-shadow: 0 3px 0 #3a5d19, 0 4px 6px rgba(0,0,0,0.35);
+    }
+
+    .btn-del-ac:active {
+      box-shadow: 0 1px 0 #3a5d19;
+    }
+
+    .btn-exe {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 45%),
+        linear-gradient(180deg, #3c87b8 0%, #255c82 100%);
+      color: #fff;
+      font-size: 20px !important;
+      box-shadow: 0 3px 0 #163a54, 0 4px 6px rgba(0,0,0,0.35);
+    }
+
+    .btn-exe:active {
+      box-shadow: 0 1px 0 #163a54;
+    }
+
+    /* ==========================================================================
+       7. MODALS & HISTORY DRAWER (หน้าต่างเลือกโหมด / ฟังก์ชัน / ประวัติ)
+       ========================================================================== */
+    .func-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 0;
+    }
+
+    .func-modal.hidden {
+      display: none;
+    }
+
+    .func-modal-panel {
+      background: #f8fafc;
+      color: #0f172a;
+      width: 100%;
+      max-width: 460px;
+      max-height: 82dvh;
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.5);
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .func-modal-header {
+      position: relative;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      padding: 18px 16px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+
+    .func-modal-grip {
+      position: absolute;
+      top: 7px; left: 50%;
+      transform: translateX(-50%);
+      width: 40px; height: 4px;
+      border-radius: 2px;
+      background: #cbd5e1;
+    }
+
+    .func-modal-close {
+      position: absolute;
+      right: 14px; top: 12px;
+      background: #f1f5f9;
+      border: none;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      font-size: 18px;
+      color: #475569;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .func-modal-list {
+      overflow-y: auto;
+      flex: 1;
+      padding-bottom: 20px;
+    }
+
+    .func-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: none;
+      border-bottom: 1px solid #f1f5f9;
+      padding: 13px 16px;
+      cursor: pointer;
+    }
+
+    .func-row:active {
+      background: #e2e8f0;
+    }
+
+    .func-row-num {
+      width: 24px; height: 24px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .func-row-body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .func-row-name {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .func-row-name b {
+      color: #dc2626;
+    }
+
+    .func-row-desc {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    /* Tool Form Inside Modal (EQN / MATRIX / BASE-N) */
+    .tool-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tool-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .tool-field input, .tool-field select {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 16px; /* ป้องกัน iOS Auto-Zoom เวลาโฟกัส input */
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .tool-compute {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .tool-output {
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 15px;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+
+    /* History Panel (ประวัติการคำนวณด้านล่าง) */
+    #history-panel {
+      width: 100%;
+      background: #1c1e22;
+      border: 1px solid #2e3239;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 240px;
+    }
+
+    .hist-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #24272d;
+      border-bottom: 1px solid #2e3239;
+    }
+
+    .hist-hdr-title {
+      color: #a0c870;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+    }
+
+    .hist-clear-btn {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    #hist-list {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .hist-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid #282b30;
+      cursor: pointer;
+    }
+
+    .hist-item:active {
+      background: #2a2e35;
+    }
+
+    .hist-expr {
+      color: #9ca3af;
+      font-size: 13px;
+      font-family: 'Share Tech Mono', monospace;
+      margin-bottom: 2px;
+    }
+
+    .hist-result {
+      color: #f3f4f6;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: right;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .hist-result::before {
+      content: '= ';
+      color: #a0c870;
+    }
+
+    .hist-empty {
+      color: #6b7280;
+      font-size: 12px;
+      text-align: center;
+      padding: 24px 12px;
+    }
+
+    /* ปรับแต่งเพิ่มเติมสำหรับหน้าจอมือถือขนาดเล็กมาก (เช่น iPhone SE) */
+    @media (max-width: 375px) {
+      .app-container { padding: 4px; }
+      .calc-body { padding: 10px 8px 14px; }
+      .btn-grid { gap: 14px 4px; }
+      .numpad { gap: 14px 4px; }
+      .btn { font-size: 11px; min-height: 33px; }
+      .numpad .btn { min-height: 40px; font-size: 16px; }
+      .btn-top-label { font-size: 7.5px; top: -12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- ตัวเครื่องคิดเลข -->
+  <div class="calc-body" id="calc-body" role="application" aria-label="Scientific Calculator">
+    
+    <!-- แถบแบรนด์ด้านบน -->
+    <div class="branding-top">
+      <div class="brand-left">
+        <div class="brand-name">WideMath</div>
+        <div class="brand-vpam">EXACT-MATH ENGINE • fx-991ES STYLE</div>
+      </div>
+      <div class="brand-right">
+        <div class="solar-cell" aria-hidden="true"></div>
+        <button type="button" class="history-toggle-btn" id="btn-scroll-hist" title="ดูประวัติการคำนวณ">
+          <span>HISTORY</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- หน้าจอแสดงผล LCD -->
+    <div class="display-screen">
+      <div class="display-status-bar" id="status-bar">
+        <span id="status-s">S</span>
+        <span id="status-a">A</span>
+        <span id="status-m">M</span>
+        <span id="status-sto">STO</span>
+        <span id="status-rcl">RCL</span>
+        <span id="status-mode" class="active">COMP</span>
+        <span id="status-angle" style="margin-left:auto;" class="active">DEG</span>
+      </div>
+      <div class="display-content" id="display-content">
+        <div class="display-expr" id="display-expr"><span class="expr-cursor"></span></div>
+        <div class="display-result" id="display-result">0</div>
+      </div>
+    </div>
+
+    <!-- แถบเครื่องมือด่วน (DEG/RAD/GRAD, FRAC, ZOOM) -->
+    <div class="mode-toolbar">
+      <button type="button" id="btn-deg" class="mode-pill active-pill" title="เปลี่ยนหน่วยมุม">DEG</button>
+      <button type="button" id="btn-frac" class="mode-pill" title="สลับแสดงผลเศษส่วน/ทศนิยม">FRAC</button>
+      <button type="button" id="btn-norm" class="mode-pill" title="รูปแบบตัวเลข">NORM</button>
+      <button type="button" id="btn-zoom" class="mode-zoom" title="ขยายขนาดตัวเลขหน้าจอ" aria-label="Zoom">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M21 21l-4.35-4.35M11 8v6M8 11h6"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- แผงปุ่มฟังก์ชันวิทยาศาสตร์ -->
+    <div class="btn-grid">
+      <!-- แถวควบคุม: SHIFT, ALPHA, REPLAY PAD, MODE, ON -->
+      <div class="key-wrap">
+        <button type="button" id="btn-shift" class="btn btn-special" style="color: #e2b052;">SHIFT</button>
+      </div>
+      <div class="key-wrap">
+        <button type="button" id="btn-alpha" class="btn btn-special" style="color: #f07b7b;">ALPHA</button>
+      </div>
+
+      <!-- ปุ่มลูกศร 4 ทิศทาง -->
+      <div class="nav-pad-container">
+        <div class="nav-pad">
+          <button type="button" class="nav-btn nav-up" id="nav-up" aria-label="ขึ้น">▲</button>
+          <button type="button" class="nav-btn nav-left" id="nav-left" aria-label="ซ้าย">◀</button>
+          <div class="nav-center"></div>
+          <button type="button" class="nav-btn nav-right" id="nav-right" aria-label="ขวา">▶</button>
+          <button type="button" class="nav-btn nav-down" id="nav-down" aria-label="ลง">▼</button>
+        </div>
+      </div>
+
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">SETUP</span></span>
+        <button type="button" id="btn-mode" class="btn btn-special" data-shift-val="SETUP">MODE</button>
+      </div>
+      <div class="key-wrap">
+        <button type="button" id="btn-on" class="btn btn-special">ON</button>
+      </div>
+
+      <!-- แถวฟังก์ชัน 1 -->
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">SOLVE</span> <span class="pink">=</span></span>
+        <button type="button" id="btn-calc" class="btn btn-special" data-val="CALC" data-shift-val="SOLVE" data-alpha-val="=">CALC</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">d/dx</span> <span class="pink">:</span></span>
+        <button type="button" id="btn-intg" class="btn btn-special" data-val="∫(" data-shift-val="d/dx(" data-alpha-val=":">∫dx</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">x!</span></span>
+        <button type="button" class="btn btn-special" data-val="^-1" data-shift-val="!">x⁻¹</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">Σ(</span></span>
+        <button type="button" class="btn btn-special" data-val="log(" data-shift-val="Σ(">log<sub>a</sub></button>
+      </div>
+
+      <!-- แถวฟังก์ชัน 2 -->
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">a b/c</span></span>
+        <button type="button" class="btn btn-special" data-val="/" data-shift-val="/">□/□</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">∛□</span></span>
+        <button type="button" class="btn btn-special" data-val="√(" data-shift-val="∛(">√□</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">x³</span></span>
+        <button type="button" class="btn btn-special" data-val="^2" data-shift-val="^3">x²</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">ˣ√□</span></span>
+        <button type="button" class="btn btn-special" data-val="^" data-shift-val="^(1/">x<sup>■</sup></button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">10<sup>■</sup></span></span>
+        <button type="button" class="btn btn-special" data-val="log10(" data-shift-val="10^">log</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">e<sup>■</sup></span></span>
+        <button type="button" class="btn btn-special" data-val="ln(" data-shift-val="e^">ln</button>
+      </div>
+
+      <!-- แถวฟังก์ชัน 3 -->
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">∠</span> <span class="pink">A</span></span>
+        <button type="button" class="btn btn-special" data-val="-" data-shift-val="∠" data-alpha-val="A">(-)</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="pink">B</span></span>
+        <button type="button" id="btn-dms" class="btn btn-special" data-alpha-val="B">° ' "</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">Abs</span> <span class="pink">C</span></span>
+        <button type="button" id="btn-hyp" class="btn btn-special" data-shift-val="abs(" data-alpha-val="C">hyp</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">sin⁻¹</span> <span class="pink">D</span></span>
+        <button type="button" class="btn btn-special" data-val="sin(" data-shift-val="asin(" data-alpha-val="D">sin</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">cos⁻¹</span> <span class="pink">E</span></span>
+        <button type="button" class="btn btn-special" data-val="cos(" data-shift-val="acos(" data-alpha-val="E">cos</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">tan⁻¹</span> <span class="pink">F</span></span>
+        <button type="button" class="btn btn-special" data-val="tan(" data-shift-val="atan(" data-alpha-val="F">tan</button>
+      </div>
+
+      <!-- แถวฟังก์ชัน 4 -->
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">STO</span></span>
+        <button type="button" id="btn-rcl" class="btn btn-special" data-shift-val="STO">RCL</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="pink">i</span></span>
+        <button type="button" id="btn-eng" class="btn btn-special" data-alpha-val="i">ENG</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">%</span></span>
+        <button type="button" class="btn btn-special" data-val="(" data-shift-val="%">(</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">,</span> <span class="pink">X</span></span>
+        <button type="button" class="btn btn-special" data-val=")" data-shift-val="," data-alpha-val="X">)</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="pink">Y</span></span>
+        <button type="button" id="btn-sd" class="btn btn-special" data-alpha-val="Y">S⇔D</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">M-</span> <span class="pink">M</span></span>
+        <button type="button" id="btn-mplus" class="btn btn-special" data-shift-val="M-" data-alpha-val="M">M+</button>
+      </div>
+    </div>
+
+    <!-- แผงตัวเลขหลัก (Numpad) -->
+    <div class="numpad">
+      <!-- แถว 1 -->
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">CONST</span></span>
+        <button type="button" class="btn btn-num" data-val="7" data-shift-val="CONST">7</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">CONV</span></span>
+        <button type="button" class="btn btn-num" data-val="8" data-shift-val="CONV">8</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">CLR</span></span>
+        <button type="button" class="btn btn-num" data-val="9" data-shift-val="CLR_ALL">9</button>
+      </div>
+      <div class="key-wrap">
+        <button type="button" id="btn-del" class="btn btn-del-ac">DEL</button>
+      </div>
+      <div class="key-wrap">
+        <button type="button" id="btn-ac" class="btn btn-del-ac">AC</button>
+      </div>
+
+      <!-- แถว 2 -->
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">EQN</span></span>
+        <button type="button" class="btn btn-num" data-val="4" data-shift-val="EQN_TOOL">4</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">BASE</span></span>
+        <button type="button" class="btn btn-num" data-val="5" data-shift-val="BASE_TOOL">5</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">FACT</span></span>
+        <button type="button" class="btn btn-num" data-val="6" data-shift-val="FACT">6</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">nPr</span></span>
+        <button type="button" class="btn" data-val="×" data-shift-val="nPr(">×</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">nCr</span></span>
+        <button type="button" class="btn" data-val="÷" data-shift-val="nCr(">÷</button>
+      </div>
+
+      <!-- แถว 3 -->
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">STAT</span></span>
+        <button type="button" class="btn btn-num" data-val="1" data-shift-val="STAT_TOOL">1</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">POL</span></span>
+        <button type="button" class="btn btn-num" data-val="2" data-shift-val="Pol(">2</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">REC</span></span>
+        <button type="button" class="btn btn-num" data-val="3" data-shift-val="Rec(">3</button>
+      </div>
+      <div class="key-wrap">
+        <button type="button" class="btn" data-val="+">+</button>
+      </div>
+      <div class="key-wrap">
+        <button type="button" class="btn" data-val="−">−</button>
+      </div>
+
+      <!-- แถว 4 -->
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">Rnd</span> <span class="pink">Ran#</span></span>
+        <button type="button" class="btn btn-num" data-val="0" data-shift-val="round(" data-alpha-val="Ran#">0</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">RanInt</span></span>
+        <button type="button" class="btn btn-num" data-val="." data-shift-val="randomInt(">.</button>
+      </div>
+      <div class="key-wrap">
+        <span class="btn-top-label"><span class="yellow">π</span> <span class="pink">e</span></span>
+        <button type="button" class="btn btn-num" style="font-size: 13px;" data-val="×10^" data-shift-val="π" data-alpha-val="e">×10<sup>x</sup></button>
+      </div>
+      <div class="key-wrap">
+        <button type="button" class="btn" style="font-size: 14px;" data-val="Ans">Ans</button>
+      </div>
+      <div class="key-wrap">
+        <button type="button" id="btn-equals" class="btn btn-exe">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- แผงประวัติการคำนวณ (History Panel) -->
+  <div id="history-panel" role="region" aria-label="Calculation History">
+    <div class="hist-hdr">
+      <span class="hist-hdr-title">CALCULATION HISTORY</span>
+      <button type="button" class="hist-clear-btn" id="hist-clear-btn">Clear</button>
+    </div>
+    <div id="hist-list">
+      <div class="hist-empty">ยังไม่มีประวัติการคำนวณ (แตะที่รายการเพื่อนำกลับมาใช้)</div>
+    </div>
+  </div>
+</div>
+
+<!-- หน้าต่างป๊อปอัปเลือกฟังก์ชัน / โหมด / เครื่องมือเสริม -->
+<div id="func-modal" class="func-modal hidden">
+  <div class="func-modal-panel">
+    <div class="func-modal-header">
+      <span class="func-modal-grip"></span>
+      <span id="func-modal-title">Functions</span>
+      <button type="button" id="func-modal-close" class="func-modal-close">×</button>
+    </div>
+    <div class="func-modal-list" id="func-modal-list"></div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * MOBILE SCIENTIFIC CALCULATOR ENGINE (STANDALONE)
+ * รองรับการทำงานครบถ้วนในไฟล์เดียว ไม่มีโฆษณา ทำงานออฟไลน์ได้
+ * ============================================================================
+ */
+document.addEventListener('DOMContentLoaded', () => {
+  // --- สถานะของเครื่องคิดเลข (State) ---
+  const state = {
+    expr: '',
+    cursor: 0,
+    lastAns: 0,
+    memoryM: 0,
+    vars: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0 },
+    shift: false,
+    alpha: false,
+    stoMode: false,
+    rclMode: false,
+    angleUnit: 'DEG', // 'DEG', 'RAD', 'GRAD'
+    fracMode: false,
+    zoomed: false,
+    lastResultRaw: null,
+    history: [],
+    histIndex: -1
+  };
+
+  // --- อ้างอิง DOM Elements ---
+  const calcBody = document.getElementById('calc-body');
+  const displayExpr = document.getElementById('display-expr');
+  const displayResult = document.getElementById('display-result');
+  const displayContent = document.getElementById('display-content');
+  
+  const statusS = document.getElementById('status-s');
+  const statusA = document.getElementById('status-a');
+  const statusM = document.getElementById('status-m');
+  const statusSto = document.getElementById('status-sto');
+  const statusRcl = document.getElementById('status-rcl');
+  const statusAngle = document.getElementById('status-angle');
+
+  const btnDeg = document.getElementById('btn-deg');
+  const btnFrac = document.getElementById('btn-frac');
+  const btnZoom = document.getElementById('btn-zoom');
+  const histList = document.getElementById('hist-list');
+
+  const modal = document.getElementById('func-modal');
+  const modalTitle = document.getElementById('func-modal-title');
+  const modalList = document.getElementById('func-modal-list');
+  const modalClose = document.getElementById('func-modal-close');
+
+  // สั่นเบาๆ เมื่อกดปุ่มบนมือถือ (Haptic Feedback)
+  function vibrate() {
+    if (navigator.vibrate) {
+      navigator.vibrate(12);
+    }
+  }
+
+  // --- อัปเดตหน้าจอแสดงผล ---
+  function renderDisplay() {
+    // อัปเดตแถบสถานะด้านบน
+    statusS.classList.toggle('active', state.shift);
+    statusA.classList.toggle('active', state.alpha);
+    statusM.classList.toggle('active', state.memoryM !== 0);
+    statusSto.classList.toggle('active', state.stoMode);
+    statusRcl.classList.toggle('active', state.rclMode);
+    statusAngle.textContent = state.angleUnit;
+
+    calcBody.classList.toggle('mode-shift', state.shift);
+    calcBody.classList.toggle('mode-alpha', state.alpha);
+
+    // แสดงนิพจน์พร้อมเคอร์เซอร์กระพริบ
+    const left = escapeHtml(state.expr.slice(0, state.cursor));
+    const right = escapeHtml(state.expr.slice(state.cursor));
+    displayExpr.innerHTML = `${left}<span class="expr-cursor"></span>${right}`;
+    
+    // เลื่อน scroll ให้เห็นเคอร์เซอร์เสมอ
+    displayExpr.scrollLeft = displayExpr.scrollWidth;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // แทรกข้อความ ณ ตำแหน่งเคอร์เซอร์
+  function insertToken(token) {
+    if (!token) return;
+    state.expr = state.expr.slice(0, state.cursor) + token + state.expr.slice(state.cursor);
+    state.cursor += token.length;
+    clearModifiers();
+    renderDisplay();
+  }
+
+  function clearModifiers() {
+    state.shift = false;
+    state.alpha = false;
+    state.stoMode = false;
+    state.rclMode = false;
+  }
+
+  // --- ระบบคำนวณทางคณิตศาสตร์ (Evaluation Engine) ---
+  function evaluateExpression(rawExpr) {
+    if (!rawExpr.trim()) return state.lastAns;
+
+    try {
+      // แปลงสัญลักษณ์บนหน้าจอให้เป็นรูปแบบที่ Math.js เข้าใจ
+      let expr = rawExpr
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/π/g, 'pi')
+        .replace(/√\(/g, 'sqrt(')
+        .replace(/∛\(/g, 'cbrt(')
+        .replace(/ln\(/g, 'log(')
+        .replace(/Ans/g, `(${state.lastAns})`)
+        .replace(/Ran#/g, `(${Math.random().toFixed(6)})`);
+
+      // ปิดวงเล็บที่เปิดค้างไว้อัตโนมัติ
+      const openParens = (expr.match(/\(/g) || []).length;
+      const closeParens = (expr.match(/\)/g) || []).length;
+      if (openParens > closeParens) {
+        expr += ')'.repeat(openParens - closeParens);
+      }
+
+      // สร้าง Scope ตัวแปรและฟังก์ชันตรีโกณมิติตามหน่วยมุม (DEG/RAD/GRAD)
+      const toRad = (x) => {
+        if (state.angleUnit === 'DEG') return x * Math.PI / 180;
+        if (state.angleUnit === 'GRAD') return x * Math.PI / 200;
+        return x;
+      };
+      const fromRad = (x) => {
+        if (state.angleUnit === 'DEG') return x * 180 / Math.PI;
+        if (state.angleUnit === 'GRAD') return x * 200 / Math.PI;
+        return x;
+      };
+
+      const scope = {
+        ...state.vars,
+        M: state.memoryM,
+        sin: (x) => Math.abs(Math.sin(toRad(x))) < 1e-15 ? 0 : Math.sin(toRad(x)),
+        cos: (x) => Math.abs(Math.cos(toRad(x))) < 1e-15 ? 0 : Math.cos(toRad(x)),
+        tan: (x) => {
+          if (state.angleUnit === 'DEG' && Math.abs(x % 180) === 90) throw new Error('Math ERROR');
+          return Math.tan(toRad(x));
+        },
+        asin: (x) => fromRad(Math.asin(x)),
+        acos: (x) => fromRad(Math.acos(x)),
+        atan: (x) => fromRad(Math.atan(x)),
+        sinh: Math.sinh,
+        cosh: Math.cosh,
+        tanh: Math.tanh,
+        asinh: Math.asinh,
+        acosh: Math.acosh,
+        atanh: Math.atanh,
+        nPr: (n, r) => math.permutations(n, r),
+        nCr: (n, r) => math.combinations(n, r),
+        Pol: (x, y) => `r=${Math.hypot(x, y).toFixed(4)}, θ=${fromRad(Math.atan2(y, x)).toFixed(4)}`,
+        Rec: (r, theta) => `X=${(r * Math.cos(toRad(theta))).toFixed(4)}, Y=${(r * Math.sin(toRad(theta))).toFixed(4)}`
+      };
+
+      const res = math.evaluate(expr, scope);
+      return res;
+    } catch (err) {
+      return 'Syntax ERROR';
+    }
+  }
+
+  // จัดรูปแบบผลลัพธ์ (ทศนิยม หรือ เศษส่วน)
+  function formatResult(val) {
+    if (typeof val === 'string') return val;
+    if (val === undefined || val === null || Number.isNaN(val)) return 'Math ERROR';
+    if (!Number.isFinite(val)) return val > 0 ? '∞' : '-∞';
+
+    // หากเปิดโหมดเศษส่วน (FRAC / S<->D)
+    if (state.fracMode && typeof val === 'number' && !Number.isInteger(val)) {
+      try {
+        const frac = math.fraction(val);
+        if (frac.d <= 10000) {
+          return `${frac.s * frac.n}/${frac.d}`;
+        }
+      } catch (e) { /* fallback to decimal */ }
+    }
+
+    // ปัดเศษความคลาดเคลื่อนของ Floating Point (เช่น 0.1 + 0.2)
+    const cleanNum = Number(val.toPrecision(12));
+    if (Math.abs(cleanNum) >= 1e12 || (Math.abs(cleanNum) > 0 && Math.abs(cleanNum) < 1e-9)) {
+      return cleanNum.toExponential(6);
+    }
+    return String(cleanNum);
+  }
+
+  // --- บันทึกประวัติการคำนวณ ---
+  function addHistory(expr, resultText) {
+    if (!expr || resultText.includes('ERROR')) return;
+    state.history.unshift({ expr, result: resultText });
+    if (state.history.length > 30) state.history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (state.history.length === 0) {
+      histList.innerHTML = '<div class="hist-empty">ยังไม่มีประวัติการคำนวณ (แตะที่รายการเพื่อนำกลับมาใช้)</div>';
+      return;
+    }
+    histList.innerHTML = state.history.map((item, idx) => `
+      <div class="hist-item" data-idx="${idx}">
+        <div class="hist-expr">${escapeHtml(item.expr)}</div>
+        <div class="hist-result">${escapeHtml(item.result)}</div>
+      </div>
+    `).join('');
+
+    histList.querySelectorAll('.hist-item').forEach(el => {
+      el.addEventListener('click', () => {
+        vibrate();
+        const item = state.history[el.dataset.idx];
+        state.expr = item.expr;
+        state.cursor = state.expr.length;
+        displayResult.textContent = item.result;
+        renderDisplay();
+        calcBody.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  }
+
+  // --- จัดการการกดปุ่มทั้งหมดบนเครื่องคิดเลข ---
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      vibrate();
+      const id = btn.id;
+
+      // ปุ่มเปลี่ยนสถานะ SHIFT / ALPHA
+      if (id === 'btn-shift') {
+        state.shift = !state.shift;
+        state.alpha = false;
+        renderDisplay();
+        return;
+      }
+      if (id === 'btn-alpha') {
+        state.alpha = !state.alpha;
+        state.shift = false;
+        renderDisplay();
+        return;
+      }
+
+      // ปุ่ม AC / DEL / ON
+      if (id === 'btn-ac' || id === 'btn-on') {
+        state.expr = '';
+        state.cursor = 0;
+        state.lastResultRaw = 0;
+        displayResult.textContent = '0';
+        clearModifiers();
+        renderDisplay();
+        return;
+      }
+      if (id === 'btn-del') {
+        if (state.cursor > 0) {
+          state.expr = state.expr.slice(0, state.cursor - 1) + state.expr.slice(state.cursor);
+          state.cursor--;
+        }
+        clearModifiers();
+        renderDisplay();
+        return;
+      }
+
+      // ปุ่มคำนวณผลลัพธ์ (=)
+      if (id === 'btn-equals') {
+        const res = evaluateExpression(state.expr);
+        const formatted = formatResult(res);
+        displayResult.textContent = formatted;
+        if (typeof res === 'number' && !Number.isNaN(res)) {
+          state.lastAns = res;
+          state.lastResultRaw = res;
+        }
+        addHistory(state.expr, formatted);
+        clearModifiers();
+        renderDisplay();
+        return;
+      }
+
+      // ปุ่ม S<->D (สลับเศษส่วนและทศนิยม)
+      if (id === 'btn-sd' && !state.alpha) {
+        state.fracMode = !state.fracMode;
+        btnFrac.classList.toggle('active-pill', state.fracMode);
+        if (state.lastResultRaw !== null) {
+          displayResult.textContent = formatResult(state.lastResultRaw);
+        }
+        clearModifiers();
+        renderDisplay();
+        return;
+      }
+
+      // ปุ่ม RCL / STO (เก็บและเรียกตัวแปร)
+      if (id === 'btn-rcl') {
+        if (state.shift) {
+          state.stoMode = true;
+          state.shift = false;
+        } else {
+          state.rclMode = !state.rclMode;
+        }
+        renderDisplay();
+        return;
+      }
+
+      // จัดการตัวแปร A-F, X, Y เมื่ออยู่ในโหมด STO หรือ RCL
+      const alphaVar = btn.dataset.alphaVal;
+      if ((state.stoMode || state.rclMode) && alphaVar && state.vars.hasOwnProperty(alphaVar)) {
+        if (state.stoMode) {
+          const val = evaluateExpression(state.expr);
+          if (typeof val === 'number') {
+            state.vars[alphaVar] = val;
+            displayResult.textContent = `${alphaVar} ← ${formatResult(val)}`;
+          }
+        } else if (state.rclMode) {
+          insertToken(alphaVar);
+          displayResult.textContent = `${alphaVar} = ${formatResult(state.vars[alphaVar])}`;
+        }
+        clearModifiers();
+        renderDisplay();
+        return;
+      }
+
+      // ปุ่ม M+ / M-
+      if (id === 'btn-mplus' && !state.alpha) {
+        const val = evaluateExpression(state.expr);
+        if (typeof val === 'number') {
+          if (state.shift) state.memoryM -= val;
+          else state.memoryM += val;
+          displayResult.textContent = formatResult(val);
+        }
+        clearModifiers();
+        renderDisplay();
+        return;
+      }
+
+      // ปุ่มเปิด Modal พิเศษ (hyp, MODE, CONST, CONV, EQN, BASE)
+      if (id === 'btn-hyp' && !state.shift && !state.alpha) {
+        openModal('Hyperbolic & Misc', [
+          { name: 'sinh(', desc: 'Hyperbolic sine' },
+          { name: 'cosh(', desc: 'Hyperbolic cosine' },
+          { name: 'tanh(', desc: 'Hyperbolic tangent' },
+          { name: 'asinh(', desc: 'Inverse hyperbolic sine' },
+          { name: 'acosh(', desc: 'Inverse hyperbolic cosine' },
+          { name: 'atanh(', desc: 'Inverse hyperbolic tangent' },
+          { name: 'gcd(', desc: 'Greatest common divisor: gcd(12, 18)' },
+          { name: 'lcm(', desc: 'Least common multiple: lcm(4, 6)' }
+        ]);
+        return;
+      }
+
+      if (id === 'btn-mode') {
+        openModeMenu();
+        return;
+      }
+
+      // เลือกค่าตามสถานะ SHIFT / ALPHA / ปกติ
+      let valToInsert = btn.dataset.val;
+      if (state.shift && btn.dataset.shiftVal) {
+        valToInsert = btn.dataset.shiftVal;
+      } else if (state.alpha && btn.dataset.alphaVal) {
+        valToInsert = btn.dataset.alphaVal;
+      }
+
+      // ตรวจสอบคำสั่งเครื่องมือพิเศษจากปุ่ม SHIFT
+      if (valToInsert === 'CONST') { openConstantsMenu(); return; }
+      if (valToInsert === 'CONV') { openConversionsMenu(); return; }
+      if (valToInsert === 'EQN_TOOL') { openQuadraticSolver(); return; }
+      if (valToInsert === 'BASE_TOOL') { openBaseNConverter(); return; }
+      if (valToInsert === 'FACT') {
+        const n = Math.floor(Math.abs(evaluateExpression(state.expr)));
+        displayResult.textContent = primeFactorize(n);
+        clearModifiers();
+        renderDisplay();
+        return;
+      }
+
+      if (valToInsert) {
+        insertToken(valToInsert);
+      }
+    });
+  });
+
+  // --- ปุ่มลูกศรควบคุมเคอร์เซอร์ ---
+  document.getElementById('nav-left').addEventListener('click', () => {
+    vibrate();
+    if (state.cursor > 0) state.cursor--;
+    renderDisplay();
+  });
+  document.getElementById('nav-right').addEventListener('click', () => {
+    vibrate();
+    if (state.cursor < state.expr.length) state.cursor++;
+    renderDisplay();
+  });
+  document.getElementById('nav-up').addEventListener('click', () => {
+    vibrate();
+    if (state.history.length > 0) {
+      state.histIndex = Math.min(state.histIndex + 1, state.history.length - 1);
+      state.expr = state.history[state.histIndex].expr;
+      state.cursor = state.expr.length;
+      displayResult.textContent = state.history[state.histIndex].result;
+      renderDisplay();
+    }
+  });
+  document.getElementById('nav-down').addEventListener('click', () => {
+    vibrate();
+    if (state.histIndex > 0) {
+      state.histIndex--;
+      state.expr = state.history[state.histIndex].expr;
+      state.cursor = state.expr.length;
+      displayResult.textContent = state.history[state.histIndex].result;
+      renderDisplay();
+    }
+  });
+
+  // --- ปุ่มแถบเครื่องมือ (DEG, FRAC, ZOOM, HISTORY) ---
+  btnDeg.addEventListener('click', () => {
+    vibrate();
+    const order = ['DEG', 'RAD', 'GRAD'];
+    state.angleUnit = order[(order.indexOf(state.angleUnit) + 1) % order.length];
+    btnDeg.textContent = state.angleUnit;
+    renderDisplay();
+  });
+
+  btnFrac.addEventListener('click', () => {
+    vibrate();
+    state.fracMode = !state.fracMode;
+    btnFrac.classList.toggle('active-pill', state.fracMode);
+    if (state.lastResultRaw !== null) {
+      displayResult.textContent = formatResult(state.lastResultRaw);
+    }
+  });
+
+  btnZoom.addEventListener('click', () => {
+    vibrate();
+    state.zoomed = !state.zoomed;
+    btnZoom.classList.toggle('active-pill', state.zoomed);
+    displayContent.classList.toggle('zoomed', state.zoomed);
+  });
+
+  document.getElementById('btn-scroll-hist').addEventListener('click', () => {
+    vibrate();
+    document.getElementById('history-panel').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  document.getElementById('hist-clear-btn').addEventListener('click', () => {
+    vibrate();
+    state.history = [];
+    renderHistory();
+  });
+
+  // --- ระบบ Modal & เครื่องมือเสริม ---
+  modalClose.addEventListener('click', () => modal.classList.add('hidden'));
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.add('hidden');
+  });
+
+  function openModal(title, items) {
+    clearModifiers();
+    renderDisplay();
+    modalTitle.textContent = title;
+    modalList.innerHTML = items.map((item, i) => `
+      <button type="button" class="func-row" data-insert="${item.name}">
+        <span class="func-row-num">${i + 1}</span>
+        <span class="func-row-body">
+          <span class="func-row-name">${item.name}</span>
+          <span class="func-row-desc">${item.desc}</span>
+        </span>
+      </button>
+    `).join('');
+
+    modalList.querySelectorAll('.func-row').forEach(row => {
+      row.addEventListener('click', () => {
+        vibrate();
+        insertToken(row.dataset.insert);
+        modal.classList.add('hidden');
+      });
+    });
+    modal.classList.remove('hidden');
+  }
+
+  function openModeMenu() {
+    clearModifiers();
+    renderDisplay();
+    modalTitle.textContent = 'Select Mode / Tool';
+    modalList.innerHTML = `
+      <button type="button" class="func-row" id="m-comp">
+        <span class="func-row-num">1</span>
+        <span class="func-row-body"><span class="func-row-name">COMP (Standard)</span><span class="func-row-desc">การคำนวณทั่วไป เศษส่วน และตรีโกณมิติ</span></span>
+      </button>
+      <button type="button" class="func-row" id="m-eqn">
+        <span class="func-row-num">2</span>
+        <span class="func-row-body"><span class="func-row-name">EQN (Quadratic Solver)</span><span class="func-row-desc">แก้สมการกำลังสอง ax² + bx + c = 0</span></span>
+      </button>
+      <button type="button" class="func-row" id="m-base">
+        <span class="func-row-num">3</span>
+        <span class="func-row-body"><span class="func-row-name">BASE-N (DEC/BIN/OCT/HEX)</span><span class="func-row-desc">แปลงเลขฐาน 2, 8, 10, 16</span></span>
+      </button>
+      <button type="button" class="func-row" id="m-const">
+        <span class="func-row-num">4</span>
+        <span class="func-row-body"><span class="func-row-name">CONSTANTS</span><span class="func-row-desc">ค่าคงที่ทางวิทยาศาสตร์และฟิสิกส์</span></span>
+      </button>
+    `;
+    document.getElementById('m-comp').onclick = () => modal.classList.add('hidden');
+    document.getElementById('m-eqn').onclick = openQuadraticSolver;
+    document.getElementById('m-base').onclick = openBaseNConverter;
+    document.getElementById('m-const').onclick = openConstantsMenu;
+    modal.classList.remove('hidden');
+  }
+
+  function openConstantsMenu() {
+    openModal('Scientific Constants', [
+      { name: '299792458', desc: 'c : ความเร็วแสงในสุญญากาศ (m/s)' },
+      { name: '9.80665', desc: 'g : ความเร่งโน้มถ่วงมาตรฐาน (m/s²)' },
+      { name: '6.62607015e-34', desc: 'h : ค่าคงที่ของพลังค์ (J·s)' },
+      { name: '6.02214076e23', desc: 'NA : เลขอาโวกาโดร (1/mol)' },
+      { name: '8.314462618', desc: 'R : ค่าคงที่ของแก๊ส (J/(mol·K))' },
+      { name: '1.602176634e-19', desc: 'e : ประจุไฟฟ้ามูลฐาน (C)' }
+    ]);
+  }
+
+  function openConversionsMenu() {
+    openModal('Unit Conversions (Multiply)', [
+      { name: '×2.54', desc: 'in → cm (นิ้ว เป็น เซนติเมตร)' },
+      { name: '÷2.54', desc: 'cm → in (เซนติเมตร เป็น นิ้ว)' },
+      { name: '×1.609344', desc: 'mile → km (ไมล์ เป็น กิโลเมตร)' },
+      { name: '×0.45359237', desc: 'lb → kg (ปอนด์ เป็น กิโลกรัม)' },
+      { name: '×101.325', desc: 'atm → kPa (ความดันบรรยากาศ)' }
+    ]);
+  }
+
+  // เครื่องมือแก้สมการกำลังสอง (EQN)
+  function openQuadraticSolver() {
+    clearModifiers();
+    modalTitle.textContent = 'Quadratic Solver (ax² + bx + c = 0)';
+    modalList.innerHTML = `
+      <div class="tool-body">
+        <div class="tool-field"><label>สัมประสิทธิ์ a</label><input type="number" id="eqn-a" value="1" step="any"></div>
+        <div class="tool-field"><label>สัมประสิทธิ์ b</label><input type="number" id="eqn-b" value="-5" step="any"></div>
+        <div class="tool-field"><label>สัมประสิทธิ์ c</label><input type="number" id="eqn-c" value="6" step="any"></div>
+        <button type="button" class="tool-compute" id="eqn-solve-btn">คำนวณคำตอบ (Solve)</button>
+        <div class="tool-output" id="eqn-out">กรอกค่า a, b, c แล้วกดคำนวณ</div>
+      </div>
+    `;
+    document.getElementById('eqn-solve-btn').onclick = () => {
+      const a = parseFloat(document.getElementById('eqn-a').value);
+      const b = parseFloat(document.getElementById('eqn-b').value);
+      const c = parseFloat(document.getElementById('eqn-c').value);
+      const out = document.getElementById('eqn-out');
+      if (!a) { out.textContent = 'ค่า a ต้องไม่เท่ากับ 0'; return; }
+      const disc = b * b - 4 * a * c;
+      if (disc > 0) {
+        const x1 = (-b + Math.sqrt(disc)) / (2 * a);
+        const x2 = (-b - Math.sqrt(disc)) / (2 * a);
+        out.innerHTML = `X₁ = <b>${Number(x1.toPrecision(10))}</b><br>X₂ = <b>${Number(x2.toPrecision(10))}</b>`;
+      } else if (disc === 0) {
+        const x = -b / (2 * a);
+        out.innerHTML = `X = <b>${Number(x.toPrecision(10))}</b> (คำตอบเดียว)`;
+      } else {
+        const real = (-b / (2 * a)).toFixed(4);
+        const imag = (Math.sqrt(-disc) / (2 * a)).toFixed(4);
+        out.innerHTML = `X₁ = <b>${real} + ${imag}i</b><br>X₂ = <b>${real} - ${imag}i</b>`;
+      }
+    };
+    modal.classList.remove('hidden');
+  }
+
+  // เครื่องมือแปลงเลขฐาน (BASE-N)
+  function openBaseNConverter() {
+    clearModifiers();
+    modalTitle.textContent = 'BASE-N Converter';
+    modalList.innerHTML = `
+      <div class="tool-body">
+        <div class="tool-field">
+          <label>กรอกเลขฐาน 10 (Decimal)</label>
+          <input type="number" id="base-dec" value="255" step="1">
+        </div>
+        <div class="tool-output" id="base-out"></div>
+      </div>
+    `;
+    const inp = document.getElementById('base-dec');
+    const out = document.getElementById('base-out');
+    const updateBase = () => {
+      const n = parseInt(inp.value, 10);
+      if (Number.isNaN(n)) { out.textContent = 'กรุณากรอกจำนวนเต็ม'; return; }
+      out.innerHTML = `
+        HEX (ฐาน 16): <b>${(n >>> 0).toString(16).toUpperCase()}</b><br>
+        BIN (ฐาน 2) : <b>${(n >>> 0).toString(2)}</b><br>
+        OCT (ฐาน 8) : <b>${(n >>> 0).toString(8)}</b>
+      `;
+    };
+    inp.addEventListener('input', updateBase);
+    updateBase();
+    modal.classList.remove('hidden');
+  }
+
+  // แยกตัวประกอบเฉพาะ (FACT)
+  function primeFactorize(n) {
+    if (n < 2) return String(n);
+    const factors = {};
+    let d = 2;
+    while (n >= 2) {
+      if (n % d === 0) {
+        factors[d] = (factors[d] || 0) + 1;
+        n /= d;
+      } else {
+        d++;
+      }
+    }
+    return Object.entries(factors)
+      .map(([base, exp]) => (exp > 1 ? `${base}^${exp}` : base))
+      .join(' × ');
+  }
+
+  // เริ่มต้นแสดงผล
+  renderDisplay();
+});
+</script>
+</body>
+</html>
