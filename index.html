@@ -427,9 +427,9 @@
       touch-action: manipulation;
     }
     .btn-oval-purple:active, .btn-oval-purple.key-pressed {
-      transform: translateY(2.5px) scale(0.95);
-      box-shadow: 0 0 0 #3f3b59, 0 0 10px rgba(253, 224, 71, 0.75);
-      filter: brightness(1.18);
+      transform: translateY(2px) scale(0.96);
+      box-shadow: 0 0 0 #3f3b59, 0 0 12px rgba(165, 180, 252, 0.55);
+      filter: brightness(1.14);
     }
 
     .replay-pad {
@@ -455,11 +455,11 @@
       cursor: pointer;
       padding: 4px 7px;
       touch-action: manipulation;
-      transition: transform 0.08s ease, color 0.08s ease, text-shadow 0.08s ease;
+      transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), color 0.1s ease, text-shadow 0.1s ease;
     }
     .rep-btn:active, .rep-btn.key-pressed {
-      color: #fde047;
-      text-shadow: 0 0 8px rgba(253, 224, 71, 0.95);
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
     }
     .rep-up    { top: 0px; left: 50%; transform: translateX(-50%); }
     .rep-up:active, .rep-up.key-pressed { transform: translateX(-50%) scale(1.28); }
@@ -486,23 +486,27 @@
     .btn-sci, .btn-white, .btn-orange, .btn-oval-purple {
       position: relative;
       overflow: hidden;
-      transition: transform 0.07s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.07s ease, filter 0.08s ease;
+      transition: transform 0.09s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.09s ease, background 0.1s ease, border-color 0.1s ease;
     }
 
     .btn-sci::after, .btn-white::after, .btn-orange::after, .btn-oval-purple::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle, rgba(253, 224, 71, 0.45) 0%, transparent 72%);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.38) 0%, transparent 70%);
       opacity: 0;
-      transform: scale(0.4);
-      transition: opacity 0.16s ease, transform 0.16s ease;
+      transform: scale(0.35);
+      transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
       pointer-events: none;
+    }
+
+    .btn-white::after {
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.18) 0%, transparent 72%);
     }
 
     .btn-sci.key-pressed::after, .btn-white.key-pressed::after, .btn-orange.key-pressed::after, .btn-oval-purple.key-pressed::after {
       opacity: 1;
-      transform: scale(1.15);
+      transform: scale(1.25);
     }
 
     .btn-sci {
@@ -522,10 +526,10 @@
       touch-action: manipulation;
     }
     .btn-sci:active, .btn-sci.key-pressed {
-      transform: translateY(2.5px) scale(0.95);
-      box-shadow: 0 0 0 #111318, 0 0 9px rgba(253, 224, 71, 0.7);
-      border-color: #facc15;
-      filter: brightness(1.28);
+      transform: translateY(2px) scale(0.96);
+      box-shadow: 0 0 0 #111318, 0 0 10px rgba(148, 163, 184, 0.4);
+      border-color: #64748b;
+      background: linear-gradient(180deg, #525766 0%, #363a47 50%, #262933 100%);
     }
 
     .calc-body.mode-shift #btn-shift { box-shadow: 0 0 0 2px #d97706, 0 0 8px rgba(217,119,6,0.7); }
@@ -554,10 +558,10 @@
       touch-action: manipulation;
     }
     .btn-white:active, .btn-white.key-pressed {
-      transform: translateY(3px) scale(0.95);
-      box-shadow: 0 0 0 #7e8a9c, 0 0 10px rgba(59, 130, 246, 0.65);
-      background: linear-gradient(180deg, #fef9c3 0%, #fde047 100%);
-      border-color: #eab308;
+      transform: translateY(2.5px) scale(0.96);
+      box-shadow: 0 0 0 #7e8a9c, 0 0 10px rgba(59, 130, 246, 0.32);
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+      border-color: #60a5fa;
     }
 
     .btn-orange {
@@ -577,9 +581,9 @@
       touch-action: manipulation;
     }
     .btn-orange:active, .btn-orange.key-pressed {
-      transform: translateY(3px) scale(0.95);
-      box-shadow: 0 0 0 #7c2d12, 0 0 10px rgba(251, 146, 60, 0.85);
-      filter: brightness(1.18);
+      transform: translateY(2.5px) scale(0.96);
+      box-shadow: 0 0 0 #7c2d12, 0 0 10px rgba(251, 146, 60, 0.55);
+      filter: brightness(1.1);
     }
 
     .key-icon-frac {
@@ -1195,6 +1199,8 @@ document.addEventListener('DOMContentLoaded', () => {
     contrast: 1.0,
     fracDisplay: true,
     dmsDisplay: false,
+    justCalculated: false,
+    replayIndex: -1,
     engExp: null,
     lastAns: 0,
     lastResultRaw: null,
@@ -1502,7 +1508,44 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- 6. การจัดการอินพุตและเคอร์เซอร์ ---
+  function cloneSeq(seq) {
+    return {
+      items: seq.items.map(item => {
+        if (typeof item === 'string') return item;
+        const copy = { type: item.type };
+        if (item.num) copy.num = cloneSeq(item.num);
+        if (item.den) copy.den = cloneSeq(item.den);
+        if (item.bot) copy.bot = cloneSeq(item.bot);
+        if (item.top) copy.top = cloneSeq(item.top);
+        if (item.body) copy.body = cloneSeq(item.body);
+        if (item.at) copy.at = cloneSeq(item.at);
+        if (item.rad) copy.rad = cloneSeq(item.rad);
+        if (item.exp) copy.exp = cloneSeq(item.exp);
+        if (item.base) copy.base = cloneSeq(item.base);
+        if (item.arg) copy.arg = cloneSeq(item.arg);
+        return copy;
+      })
+    };
+  }
+
+  function prepareForNewInput(isOperatorContinuation = false) {
+    if (!state.justCalculated) return;
+    state.justCalculated = false;
+    state.replayIndex = -1;
+    state.engExp = null;
+    state.dmsDisplay = false;
+    state.root = createSeq([]);
+    state.cursorSeq = state.root;
+    state.cursorIdx = 0;
+    if (isOperatorContinuation) {
+      state.root.items.push('A', 'n', 's');
+      state.cursorIdx = 3;
+    }
+  }
+
   function insertText(str) {
+    const continuationOps = ['+', '−', '-', '×', '÷', '^', '!', '%', '∠', '▶r∠θ', '▶a+bi', ' and ', ' or ', ' xor ', ' xnor '];
+    prepareForNewInput(continuationOps.includes(str));
     const chars = Array.from(str);
     state.cursorSeq.items.splice(state.cursorIdx, 0, ...chars);
     state.cursorIdx += chars.length;
@@ -1511,6 +1554,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function insertStructure(structType) {
+    const isPostfixPow = ['pow2', 'pow3', 'pow_neg1', 'pow', 'nthroot'].includes(structType);
+    prepareForNewInput(isPostfixPow);
     clearModes();
     if (structType === 'pow2' || structType === 'pow3' || structType === 'pow_neg1') {
       const expChars = structType === 'pow2' ? ['2'] : (structType === 'pow3' ? ['3'] : ['-', '1']);
@@ -1553,6 +1598,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function moveLeft() {
+    if (state.justCalculated) {
+      state.justCalculated = false;
+      state.cursorSeq = state.root;
+      state.cursorIdx = state.root.items.length;
+      renderDisplay();
+      return;
+    }
     if (state.cursorIdx > 0) {
       const prevItem = state.cursorSeq.items[state.cursorIdx - 1];
       if (typeof prevItem === 'object' && prevItem !== null) {
@@ -1578,6 +1630,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function moveRight() {
+    if (state.justCalculated) {
+      state.justCalculated = false;
+      state.cursorSeq = state.root;
+      state.cursorIdx = 0;
+      renderDisplay();
+      return;
+    }
     if (state.cursorIdx < state.cursorSeq.items.length) {
       const nextItem = state.cursorSeq.items[state.cursorIdx];
       if (typeof nextItem === 'object' && nextItem !== null) {
@@ -1602,28 +1661,61 @@ document.addEventListener('DOMContentLoaded', () => {
     renderDisplay();
   }
 
+  function recallHistoryEntry(idx) {
+    if (idx < 0 || idx >= state.history.length) return;
+    const entry = state.history[idx];
+    if (!entry || !entry.seq) return;
+    state.replayIndex = idx;
+    state.root = cloneSeq(entry.seq);
+    state.cursorSeq = state.root;
+    state.cursorIdx = state.root.items.length;
+    state.justCalculated = true;
+    state.engExp = null;
+    state.dmsDisplay = Boolean(entry.isDms);
+    state.lastResultRaw = entry.rawVal;
+    renderDisplay();
+    if (entry.rawVal !== undefined) renderResult(entry.rawVal);
+    else displayResult.textContent = entry.result;
+  }
+
   function moveUpDown(dir) {
     const path = findParentPath(state.root, state.cursorSeq);
-    if (!path || path.length === 0) return;
-    for (let i = path.length - 1; i >= 0; i--) {
-      const step = path[i];
-      if (step.node.type === 'frac') {
-        state.cursorSeq = (dir === 'up') ? step.node.num : step.node.den;
-        state.cursorIdx = state.cursorSeq.items.length;
-        renderDisplay();
-        return;
+    if (path && path.length > 0) {
+      for (let i = path.length - 1; i >= 0; i--) {
+        const step = path[i];
+        if (step.node.type === 'frac') {
+          state.cursorSeq = (dir === 'up') ? step.node.num : step.node.den;
+          state.cursorIdx = state.cursorSeq.items.length;
+          renderDisplay();
+          return;
+        }
+        if (step.node.type === 'integral' || step.node.type === 'sigma') {
+          if (dir === 'up') state.cursorSeq = (state.cursorSeq === step.node.bot) ? step.node.body : step.node.top;
+          else state.cursorSeq = (state.cursorSeq === step.node.top) ? step.node.body : step.node.bot;
+          state.cursorIdx = state.cursorSeq.items.length;
+          renderDisplay();
+          return;
+        }
       }
-      if (step.node.type === 'integral' || step.node.type === 'sigma') {
-        if (dir === 'up') state.cursorSeq = (state.cursorSeq === step.node.bot) ? step.node.body : step.node.top;
-        else state.cursorSeq = (state.cursorSeq === step.node.top) ? step.node.body : step.node.bot;
-        state.cursorIdx = state.cursorSeq.items.length;
-        renderDisplay();
-        return;
+    }
+
+    if (state.history.length > 0) {
+      if (dir === 'up') {
+        const nextIdx = state.replayIndex < state.history.length - 1 ? state.replayIndex + 1 : state.replayIndex;
+        if (nextIdx >= 0) recallHistoryEntry(nextIdx);
+      } else if (dir === 'down' && state.replayIndex > 0) {
+        recallHistoryEntry(state.replayIndex - 1);
       }
     }
   }
 
   function handleDelete() {
+    if (state.justCalculated) {
+      state.justCalculated = false;
+      state.replayIndex = -1;
+      state.cursorSeq = state.root;
+      state.cursorIdx = state.root.items.length;
+    }
     if (state.cursorIdx > 0) {
       const target = state.cursorSeq.items[state.cursorIdx - 1];
       if (typeof target === 'object' && target !== null) {
@@ -1890,10 +1982,18 @@ document.addEventListener('DOMContentLoaded', () => {
     renderResult(res);
 
     if (exprStr && res !== 'Syntax ERROR' && res !== 'Math ERROR') {
-      state.history.unshift({ label: exprStr, result: displayResult.textContent });
+      state.history.unshift({
+        label: exprStr,
+        result: displayResult.textContent,
+        seq: cloneSeq(state.root),
+        rawVal: res,
+        isDms: state.dmsDisplay
+      });
       if (state.history.length > 25) state.history.pop();
       renderHistory();
     }
+    state.justCalculated = true;
+    state.replayIndex = 0;
   }
 
   function renderHistory() {
@@ -2740,13 +2840,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (id === 'btn-mode') { openModeOrSetupModal(); return; }
       if (id === 'btn-on') {
         state.root = createSeq([]); state.cursorSeq = state.root; state.cursorIdx = 0;
-        state.lastResultRaw = 0; state.engExp = null; state.dmsDisplay = false; displayResult.textContent = '0';
+        state.lastResultRaw = 0; state.engExp = null; state.dmsDisplay = false;
+        state.justCalculated = false; state.replayIndex = -1; displayResult.textContent = '0';
         clearModes(); renderDisplay(); return;
       }
       if (id === 'btn-ac') {
         if (state.shift) { displayResult.textContent = 'CASIO OFF (กด ON)'; clearModes(); renderDisplay(); return; }
         state.root = createSeq([]); state.cursorSeq = state.root; state.cursorIdx = 0;
-        state.engExp = null; state.dmsDisplay = false; displayResult.textContent = '0';
+        state.engExp = null; state.dmsDisplay = false;
+        state.justCalculated = false; state.replayIndex = -1; displayResult.textContent = '0';
         clearModes(); renderDisplay(); return;
       }
       if (id === 'btn-del') { handleDelete(); return; }
@@ -2837,7 +2939,7 @@ document.addEventListener('DOMContentLoaded', () => {
           clearModes(); renderDisplay(); return;
         }
         if (action === 'DMS') {
-          if (state.root.items.length === 0 && typeof state.lastResultRaw === 'number' && !Number.isNaN(state.lastResultRaw)) {
+          if ((state.root.items.length === 0 || state.justCalculated) && typeof state.lastResultRaw === 'number' && !Number.isNaN(state.lastResultRaw)) {
             state.dmsDisplay = !state.dmsDisplay;
             state.engExp = null;
             renderResult(state.lastResultRaw);
